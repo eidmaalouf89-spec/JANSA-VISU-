@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viewer — Bilan Visa P17&amp;CO T2 — S14 2026</title>
+<style>
+/* ── Reset & base ──────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:#f5f4f0;color:#1a1a1a;height:100vh;
+  display:flex;flex-direction:column;overflow:hidden
+}
+
+/* ── Top bar ────────────────────────────────────────────────────────── */
+.topbar{
+  display:flex;align-items:center;gap:10px;padding:0 16px;
+  background:#fff;border-bottom:1.5px solid rgba(0,0,0,0.10);
+  height:46px;flex-shrink:0;position:sticky;top:0;z-index:200
+}
+.topbar-logo{
+  font-size:13px;font-weight:700;color:#185FA5;letter-spacing:-.2px;
+  white-space:nowrap;flex-shrink:0
+}
+.topbar-badge{
+  font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;
+  background:#E6F1FB;color:#0C447C;white-space:nowrap;flex-shrink:0
+}
+.topbar-total{
+  font-size:11px;color:#6b6b6b;white-space:nowrap;flex-shrink:0
+}
+.topbar-total strong{color:#185FA5;font-weight:600}
+.topbar-sep{width:1px;height:20px;background:rgba(0,0,0,0.12);flex-shrink:0}
+.topbar-spacer{flex:1}
+.topbar-sel{
+  font-size:12px;padding:4px 8px;border:1px solid rgba(0,0,0,0.18);
+  border-radius:6px;background:#fff;max-width:320px;cursor:pointer;
+  flex-shrink:1;min-width:0
+}
+.btn{
+  font-size:12px;font-weight:500;padding:5px 12px;border-radius:6px;
+  border:none;cursor:pointer;white-space:nowrap;flex-shrink:0;
+  transition:background .15s
+}
+.btn-home{background:#f5f4f0;color:#185FA5;border:1px solid rgba(0,0,0,0.18);display:none}
+.btn-home:hover{background:#e8e7e3}
+.btn-index{background:#f5f4f0;color:#185FA5;border:1px solid rgba(0,0,0,0.18)}
+.btn-index:hover{background:#e8e7e3}
+.btn-print{background:#185FA5;color:#fff}
+.btn-print:hover{background:#0C447C}
+
+/* ── Landing (cards) ────────────────────────────────────────────────── */
+#landing{
+  flex:1;overflow-y:auto;padding:20px 24px
+}
+.cards-header{
+  font-size:11px;font-weight:600;color:#6b6b6b;text-transform:uppercase;
+  letter-spacing:.06em;margin-bottom:14px
+}
+.cards-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  gap:14px
+}
+.card{
+  background:#fff;border-radius:10px;padding:16px;
+  border:1px solid rgba(0,0,0,0.09);
+  box-shadow:0 1px 4px rgba(0,0,0,0.06);
+  cursor:pointer;transition:box-shadow .15s,transform .15s;
+  display:flex;flex-direction:column;gap:6px
+}
+.card:hover{
+  box-shadow:0 4px 16px rgba(24,95,165,0.14);
+  transform:translateY(-2px)
+}
+.card-role{
+  font-size:10px;font-weight:600;color:#6b6b6b;
+  text-transform:uppercase;letter-spacing:.06em
+}
+.card-name{
+  font-size:13px;font-weight:700;color:#1a1a1a;
+  line-height:1.3;min-height:34px
+}
+.card-total{
+  font-size:26px;font-weight:700;color:#185FA5;
+  line-height:1;margin-top:4px
+}
+.card-total-lbl{
+  font-size:12px;font-weight:400;color:#6b6b6b;margin-left:2px
+}
+.card-open-row{
+  display:flex;align-items:baseline;gap:4px;margin-top:2px
+}
+.card-open-lbl{font-size:11px;color:#6b6b6b;flex:1}
+.card-open-n{font-size:13px;font-weight:600;color:#0C447C}
+.card-open-pct{font-size:11px;color:#6b6b6b}
+.card-bar-track{
+  height:5px;background:#f0efea;border-radius:99px;overflow:hidden;
+  display:flex;gap:1px;margin-top:1px
+}
+.card-bar-ok{height:100%;background:#5DCAA5;border-radius:99px 0 0 99px;flex-shrink:0}
+.card-bar-late{height:100%;background:#F09595;border-radius:0 99px 99px 0;flex-shrink:0}
+.card-footer{
+  display:flex;align-items:center;gap:6px;margin-top:2px
+}
+.health{font-size:14px;flex-shrink:0}
+.pill{
+  font-size:10px;font-weight:600;padding:2px 7px;
+  border-radius:99px;white-space:nowrap
+}
+.pill-ok{background:#E1F5EE;color:#085041}
+.pill-late{background:#FCEBEB;color:#791F1F}
+
+/* ── iframe view ────────────────────────────────────────────────────── */
+#frame-wrap{
+  flex:1;display:none;flex-direction:column;overflow:hidden
+}
+#frame{
+  flex:1;width:100%;border:none;background:#fff
+}
+
+/* ── Print ──────────────────────────────────────────────────────────── */
+#print-container{display:none}
+
+@media print {
+  body{overflow:visible;height:auto;display:block}
+  .topbar{display:none}
+  #landing{display:none !important}
+  #frame-wrap{display:none !important}
+  #print-container{display:block}
+  .print-page{
+    page-break-after:always;
+    page-break-inside:avoid;
+    break-after:page
+  }
+  .print-page:last-child{page-break-after:avoid;break-after:avoid}
+}
+
+@page{size:A3 portrait;margin:10mm}
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ──────────────────────────────────────────────────────── -->
+<div class="topbar">
+  <span class="topbar-logo">P17&amp;CO T2 — BILAN VISA</span>
+  <span class="topbar-badge">S14&thinsp;2026</span>
+  <span class="topbar-total"><strong>11 216</strong> docs &mdash; <strong>3 785</strong> en attente</span>
+  <div class="topbar-sep"></div>
+  <div class="topbar-spacer"></div>
+  <select class="topbar-sel" id="sel" onchange="loadFiche(this.value)">
+    <option value="">— Choisir une fiche —</option>
+    <option value="FICHE_BUREAU_DE_CONTROLE_SOCOTEC_S14_2026.html">BUREAU DE CONTRÔLE — SOCOTEC</option>
+    <option value="FICHE_AMO_HQE_LE_SOMMER_S14_2026.html">AMO HQE — LE SOMMER</option>
+    <option value="FICHE_MOEX_GEMO_S14_2026.html">MAÎTRE D'ŒUVRE EXE — MOEX GEMO</option>
+    <option value="FICHE_ARCHI_MOX_S14_2026.html">ARCHI MOX</option>
+    <option value="FICHE_BET_ACOUSTIQUE_AVLS_S14_2026.html">BET ACOUSTIQUE — AVLS</option>
+    <option value="FICHE_BET_ELECTRICITE_EGIS_S14_2026.html">BET ÉLECTRICITÉ — EGIS</option>
+    <option value="FICHE_BET_STRUCTURE_TERRELL_S14_2026.html">BET STRUCTURE — TERRELL</option>
+    <option value="FICHE_BET_CVC_EGIS_S14_2026.html">BET CVC — EGIS</option>
+    <option value="FICHE_BET_PLOMBERIE_EGIS_S14_2026.html">BET PLOMBERIE — EGIS</option>
+    <option value="FICHE_BET_FACADE_ELIOTH_S14_2026.html">BET FAÇADE — ELIOTH</option>
+    <option value="FICHE_BET_POL_S14_2026.html">BET POLLUTION — DIE</option>
+    <option value="FICHE_BET_SPK_S14_2026.html">BET SPK</option>
+    <option value="FICHE_BET_ASCENSEUR_S14_2026.html">BET ASCENSEUR — ASCAUDIT</option>
+    <option value="FICHE_BET_GEOTECH_S14_2026.html">BET GÉOTECHNIQUE — GEOLIA</option>
+  </select>
+  <button class="btn btn-home" id="btn-home" onclick="showLanding()">&#8592; Fiches</button>
+  <button class="btn btn-index" onclick="loadFiche('INDEX_REPORTING_S14_2026.html')">Index</button>
+  <button class="btn btn-print" id="btn-print" onclick="printAll()">&#128424; Imprimer / PDF (A3)</button>
+</div>
+
+<!-- ── Landing page ─────────────────────────────────────────────────── -->
+<div id="landing">
+  <div class="cards-header">14 consultants — Semaine 14 2026</div>
+  <div class="cards-grid">
+
+      <div class="card" onclick="loadFiche('FICHE_BUREAU_DE_CONTROLE_SOCOTEC_S14_2026.html')" title="Ouvrir la fiche BUREAU DE CONTRÔLE — SOCOTEC">
+        <div class="card-role">Bureau de Contrôle</div>
+        <div class="card-name">BUREAU DE CONTRÔLE — SOCOTEC</div>
+        <div class="card-total">2 612<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">1 911</span>
+          <span class="card-open-pct">73 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:4.6%"  ></div>
+          <div class="card-bar-late" style="width:68.6%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🔴</span>
+          <span class="pill pill-ok">120 ok</span>
+          <span class="pill pill-late">1 791 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_AMO_HQE_LE_SOMMER_S14_2026.html')" title="Ouvrir la fiche AMO HQE — LE SOMMER">
+        <div class="card-role">AMO HQE</div>
+        <div class="card-name">AMO HQE — LE SOMMER</div>
+        <div class="card-total">892<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">201</span>
+          <span class="card-open-pct">23 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:11.5%"  ></div>
+          <div class="card-bar-late" style="width:11.0%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">103 ok</span>
+          <span class="pill pill-late">98 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_MOEX_GEMO_S14_2026.html')" title="Ouvrir la fiche MAÎTRE D'ŒUVRE EXE — MOEX GEMO">
+        <div class="card-role">Maître d'Oeuvre EXE</div>
+        <div class="card-name">MAÎTRE D'ŒUVRE EXE — MOEX GEMO</div>
+        <div class="card-total">1 245<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">310</span>
+          <span class="card-open-pct">25 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:13.3%"  ></div>
+          <div class="card-bar-late" style="width:11.6%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">165 ok</span>
+          <span class="pill pill-late">145 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_ARCHI_MOX_S14_2026.html')" title="Ouvrir la fiche ARCHI MOX">
+        <div class="card-role">Architecte</div>
+        <div class="card-name">ARCHI MOX</div>
+        <div class="card-total">1 983<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">260</span>
+          <span class="card-open-pct">13 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:4.7%"  ></div>
+          <div class="card-bar-late" style="width:8.4%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">94 ok</span>
+          <span class="pill pill-late">166 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_ACOUSTIQUE_AVLS_S14_2026.html')" title="Ouvrir la fiche BET ACOUSTIQUE — AVLS">
+        <div class="card-role">BET Acoustique</div>
+        <div class="card-name">BET ACOUSTIQUE — AVLS</div>
+        <div class="card-total">403<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">88</span>
+          <span class="card-open-pct">22 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:13.4%"  ></div>
+          <div class="card-bar-late" style="width:8.4%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">54 ok</span>
+          <span class="pill pill-late">34 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_ELECTRICITE_EGIS_S14_2026.html')" title="Ouvrir la fiche BET ÉLECTRICITÉ — EGIS">
+        <div class="card-role">BET Électricité</div>
+        <div class="card-name">BET ÉLECTRICITÉ — EGIS</div>
+        <div class="card-total">1 102<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">278</span>
+          <span class="card-open-pct">25 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:7.0%"  ></div>
+          <div class="card-bar-late" style="width:18.2%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🔴</span>
+          <span class="pill pill-ok">77 ok</span>
+          <span class="pill pill-late">201 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_STRUCTURE_TERRELL_S14_2026.html')" title="Ouvrir la fiche BET STRUCTURE — TERRELL">
+        <div class="card-role">BET Structure</div>
+        <div class="card-name">BET STRUCTURE — TERRELL</div>
+        <div class="card-total">756<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">189</span>
+          <span class="card-open-pct">25 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:8.9%"  ></div>
+          <div class="card-bar-late" style="width:16.1%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🔴</span>
+          <span class="pill pill-ok">67 ok</span>
+          <span class="pill pill-late">122 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_CVC_EGIS_S14_2026.html')" title="Ouvrir la fiche BET CVC — EGIS">
+        <div class="card-role">BET CVC</div>
+        <div class="card-name">BET CVC — EGIS</div>
+        <div class="card-total">934<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">241</span>
+          <span class="card-open-pct">26 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:6.7%"  ></div>
+          <div class="card-bar-late" style="width:19.1%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🔴</span>
+          <span class="pill pill-ok">63 ok</span>
+          <span class="pill pill-late">178 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_PLOMBERIE_EGIS_S14_2026.html')" title="Ouvrir la fiche BET PLOMBERIE — EGIS">
+        <div class="card-role">BET Plomberie</div>
+        <div class="card-name">BET PLOMBERIE — EGIS</div>
+        <div class="card-total">612<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">154</span>
+          <span class="card-open-pct">25 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:10.6%"  ></div>
+          <div class="card-bar-late" style="width:14.5%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">65 ok</span>
+          <span class="pill pill-late">89 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_FACADE_ELIOTH_S14_2026.html')" title="Ouvrir la fiche BET FAÇADE — ELIOTH">
+        <div class="card-role">BET Façade</div>
+        <div class="card-name">BET FAÇADE — ELIOTH</div>
+        <div class="card-total">287<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">67</span>
+          <span class="card-open-pct">23 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:15.3%"  ></div>
+          <div class="card-bar-late" style="width:8.0%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">44 ok</span>
+          <span class="pill pill-late">23 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_POL_S14_2026.html')" title="Ouvrir la fiche BET POLLUTION — DIE">
+        <div class="card-role">BET Pollution</div>
+        <div class="card-name">BET POLLUTION — DIE</div>
+        <div class="card-total">143<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">31</span>
+          <span class="card-open-pct">22 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:14.0%"  ></div>
+          <div class="card-bar-late" style="width:7.7%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">20 ok</span>
+          <span class="pill pill-late">11 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_SPK_S14_2026.html')" title="Ouvrir la fiche BET SPK">
+        <div class="card-role">BET SPK</div>
+        <div class="card-name">BET SPK</div>
+        <div class="card-total">98<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">22</span>
+          <span class="card-open-pct">22 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:14.3%"  ></div>
+          <div class="card-bar-late" style="width:8.2%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">14 ok</span>
+          <span class="pill pill-late">8 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_ASCENSEUR_S14_2026.html')" title="Ouvrir la fiche BET ASCENSEUR — ASCAUDIT">
+        <div class="card-role">BET Ascenseur</div>
+        <div class="card-name">BET ASCENSEUR — ASCAUDIT</div>
+        <div class="card-total">67<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">14</span>
+          <span class="card-open-pct">21 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:13.4%"  ></div>
+          <div class="card-bar-late" style="width:7.5%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">9 ok</span>
+          <span class="pill pill-late">5 retard</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="loadFiche('FICHE_BET_GEOTECH_S14_2026.html')" title="Ouvrir la fiche BET GÉOTECHNIQUE — GEOLIA">
+        <div class="card-role">BET Géotechnique</div>
+        <div class="card-name">BET GÉOTECHNIQUE — GEOLIA</div>
+        <div class="card-total">82<span class="card-total-lbl"> docs</span></div>
+        <div class="card-open-row">
+          <span class="card-open-lbl">En attente</span>
+          <span class="card-open-n">19</span>
+          <span class="card-open-pct">23 %</span>
+        </div>
+        <div class="card-bar-track">
+          <div class="card-bar-ok"   style="width:14.6%"  ></div>
+          <div class="card-bar-late" style="width:8.5%"></div>
+        </div>
+        <div class="card-footer">
+          <span class="health">🟡</span>
+          <span class="pill pill-ok">12 ok</span>
+          <span class="pill pill-late">7 retard</span>
+        </div>
+      </div>
+  </div>
+</div>
+
+<!-- ── Iframe view ──────────────────────────────────────────────────── -->
+<div id="frame-wrap">
+  <iframe id="frame" src="" title="Fiche consultant"></iframe>
+</div>
+
+<!-- ── Print container ──────────────────────────────────────────────── -->
+<div id="print-container"></div>
+
+<script>
+var fiches = [{"id": 1, "slug": "BUREAU_DE_CONTROLE_SOCOTEC", "display_name": "BUREAU DE CONTRÔLE — SOCOTEC", "role": "Bureau de Contrôle", "filename": "FICHE_BUREAU_DE_CONTROLE_SOCOTEC_S14_2026.html", "total": 2612, "open_count": 1911, "open_late": 1791}, {"id": 2, "slug": "AMO_HQE_LE_SOMMER", "display_name": "AMO HQE — LE SOMMER", "role": "AMO HQE", "filename": "FICHE_AMO_HQE_LE_SOMMER_S14_2026.html", "total": 892, "open_count": 201, "open_late": 98}, {"id": 3, "slug": "MOEX_GEMO", "display_name": "MAÎTRE D'ŒUVRE EXE — MOEX GEMO", "role": "Maître d'Oeuvre EXE", "filename": "FICHE_MOEX_GEMO_S14_2026.html", "total": 1245, "open_count": 310, "open_late": 145}, {"id": 4, "slug": "ARCHI_MOX", "display_name": "ARCHI MOX", "role": "Architecte", "filename": "FICHE_ARCHI_MOX_S14_2026.html", "total": 1983, "open_count": 260, "open_late": 166}, {"id": 5, "slug": "BET_ACOUSTIQUE_AVLS", "display_name": "BET ACOUSTIQUE — AVLS", "role": "BET Acoustique", "filename": "FICHE_BET_ACOUSTIQUE_AVLS_S14_2026.html", "total": 403, "open_count": 88, "open_late": 34}, {"id": 6, "slug": "BET_ELECTRICITE_EGIS", "display_name": "BET ÉLECTRICITÉ — EGIS", "role": "BET Électricité", "filename": "FICHE_BET_ELECTRICITE_EGIS_S14_2026.html", "total": 1102, "open_count": 278, "open_late": 201}, {"id": 7, "slug": "BET_STRUCTURE_TERRELL", "display_name": "BET STRUCTURE — TERRELL", "role": "BET Structure", "filename": "FICHE_BET_STRUCTURE_TERRELL_S14_2026.html", "total": 756, "open_count": 189, "open_late": 122}, {"id": 8, "slug": "BET_CVC_EGIS", "display_name": "BET CVC — EGIS", "role": "BET CVC", "filename": "FICHE_BET_CVC_EGIS_S14_2026.html", "total": 934, "open_count": 241, "open_late": 178}, {"id": 9, "slug": "BET_PLOMBERIE_EGIS", "display_name": "BET PLOMBERIE — EGIS", "role": "BET Plomberie", "filename": "FICHE_BET_PLOMBERIE_EGIS_S14_2026.html", "total": 612, "open_count": 154, "open_late": 89}, {"id": 10, "slug": "BET_FACADE_ELIOTH", "display_name": "BET FAÇADE — ELIOTH", "role": "BET Façade", "filename": "FICHE_BET_FACADE_ELIOTH_S14_2026.html", "total": 287, "open_count": 67, "open_late": 23}, {"id": 11, "slug": "BET_POL", "display_name": "BET POLLUTION — DIE", "role": "BET Pollution", "filename": "FICHE_BET_POL_S14_2026.html", "total": 143, "open_count": 31, "open_late": 11}, {"id": 12, "slug": "BET_SPK", "display_name": "BET SPK", "role": "BET SPK", "filename": "FICHE_BET_SPK_S14_2026.html", "total": 98, "open_count": 22, "open_late": 8}, {"id": 13, "slug": "BET_ASCENSEUR", "display_name": "BET ASCENSEUR — ASCAUDIT", "role": "BET Ascenseur", "filename": "FICHE_BET_ASCENSEUR_S14_2026.html", "total": 67, "open_count": 14, "open_late": 5}, {"id": 14, "slug": "BET_GEOTECH", "display_name": "BET GÉOTECHNIQUE — GEOLIA", "role": "BET Géotechnique", "filename": "FICHE_BET_GEOTECH_S14_2026.html", "total": 82, "open_count": 19, "open_late": 7}];
+
+/* ── Navigation ─────────────────────────────────────────────────────── */
+function loadFiche(url) {
+  if (!url) return;
+  document.getElementById('frame').src = url;
+  document.getElementById('landing').style.display   = 'none';
+  document.getElementById('frame-wrap').style.display = 'flex';
+  document.getElementById('btn-home').style.display  = 'inline-block';
+  // Sync dropdown
+  var sel = document.getElementById('sel');
+  var found = false;
+  for (var i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === url) {
+      sel.selectedIndex = i;
+      found = true;
+      break;
+    }
+  }
+  if (!found) sel.selectedIndex = 0;
+}
+
+function showLanding() {
+  document.getElementById('frame').src = '';
+  document.getElementById('landing').style.display   = '';
+  document.getElementById('frame-wrap').style.display = 'none';
+  document.getElementById('btn-home').style.display  = 'none';
+  document.getElementById('sel').selectedIndex = 0;
+}
+
+/* ── Print all 14 fiches (A3) ───────────────────────────────────────── */
+async function printAll() {
+  var btn = document.getElementById('btn-print');
+  btn.textContent = '⏳ Chargement...';
+  btn.disabled = true;
+
+  var container = document.getElementById('print-container');
+  container.innerHTML = '';
+
+  for (var i = 0; i < fiches.length; i++) {
+    try {
+      var resp = await fetch(fiches[i].filename);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      var html = await resp.text();
+
+      // Extract <style> blocks
+      var styleBlocks = [];
+      var reStyle = /<style[^>]*>([\s\S]*?)<\/style>/gi;
+      var sm;
+      while ((sm = reStyle.exec(html)) !== null) {
+        styleBlocks.push(sm[1]);
+      }
+
+      // Extract <body> content
+      var bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+      var bodyContent = bodyMatch ? bodyMatch[1] : html;
+
+      // Build scoped page div
+      var page = document.createElement('div');
+      page.className = 'print-page';
+
+      // Inject styles scoped inside a shadow-like wrapper
+      if (styleBlocks.length) {
+        var styleEl = document.createElement('style');
+        styleEl.textContent = styleBlocks.join('
+');
+        page.appendChild(styleEl);
+      }
+
+      // Inject body content
+      var bodyEl = document.createElement('div');
+      bodyEl.innerHTML = bodyContent;
+
+      // Remove script tags (Chart.js canvases are already rasterized)
+      bodyEl.querySelectorAll('script').forEach(function(s) { s.remove(); });
+      page.appendChild(bodyEl);
+
+      container.appendChild(page);
+    } catch(e) {
+      console.error('printAll: error loading ' + fiches[i].filename, e);
+    }
+  }
+
+  btn.textContent = '🖨︎ Imprimer / PDF (A3)';
+  btn.disabled = false;
+  window.print();
+
+  // Clean up after dialog closes (short delay)
+  setTimeout(function() { container.innerHTML = ''; }, 3000);
+}
+</script>
+</body>
+</html>
